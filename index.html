@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbf6ec">
+<title>🍱 우리집 주간 식단 보드</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%F0%9F%8D%B1%3C/text%3E%3C/svg%3E">
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  :root{
+    --bg:#fbf6ec;
+    --card:#fffdf8;
+    --card-2:#fdf8ef;
+    --ink:#453a32;
+    --ink-soft:#6b5d52;
+    --sub:#958577;
+    --line:#ecdfcb;
+    --line-soft:#f4ead9;
+    --sage:#7f9c74;
+    --sage-deep:#4e6b47;
+    --sage-soft:#e7efe0;
+    --amber:#d9963f;
+    --amber-soft:#fbeed7;
+    --rose:#c07a6e;
+    --rose-soft:#fae7e3;
+    --radius:22px;
+    --shadow:0 10px 26px rgba(163,132,101,.10), 0 2px 5px rgba(163,132,101,.05);
+  }
+  html{-webkit-text-size-adjust:100%}
+  html,body{margin:0;padding:0}
+  body{
+    min-height:100%;
+    color:var(--ink);
+    font-family:"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic","Nanum Gothic",system-ui,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    background:
+      radial-gradient(circle at 4% -6%, #fdf0d8 0, rgba(253,240,216,0) 42%),
+      radial-gradient(circle at 104% 2%, #e9f1e2 0, rgba(233,241,226,0) 38%),
+      var(--bg);
+    line-height:1.55;
+    word-break:keep-all;
+    padding-bottom:28px;
+  }
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer;-webkit-tap-highlight-color:transparent;background:none;border:0;padding:0}
+  h1,h2,h3,h4,p,ol,ul{margin:0}
+  .wrap{max-width:520px;margin:0 auto;padding:0 14px}
+  .hidden{display:none!important}
+  mark{background:#ffe9a8;color:inherit;border-radius:4px;padding:0 1px}
+
+  /* ---------- 상단 ---------- */
+  .hero{padding:18px 0 0}
+  .hero h1{font-size:20px;letter-spacing:-.02em;display:flex;align-items:center;gap:6px}
+  .hero .who{font-size:11.5px;color:var(--sub);margin-top:3px}
+  .weekbar{
+    margin-top:12px;display:flex;align-items:center;gap:6px;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    box-shadow:var(--shadow);padding:6px;
+  }
+  .weekbar .nav{
+    width:34px;height:38px;border-radius:12px;font-size:20px;line-height:1;
+    color:var(--sage-deep);display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+  }
+  .weekbar .nav:disabled{opacity:.3;cursor:default}
+  .weekbar .nav:not(:disabled):active{background:var(--sage-soft)}
+  .weekbar select{
+    flex:1 1 auto;min-width:0;border:0;background:transparent;appearance:none;
+    padding:9px 6px;font-size:13.5px;font-weight:700;text-align:center;letter-spacing:-.01em;
+  }
+  .weekbar select:focus-visible{outline:2px solid var(--sage);outline-offset:2px;border-radius:10px}
+  .weekmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:11.5px;color:var(--sub)}
+  .pill{
+    display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:11.5px;
+    background:var(--sage-soft);color:var(--sage-deep);border-radius:999px;padding:4px 10px;
+  }
+  .pill.warn{background:var(--amber-soft);color:#9a6a1f}
+
+  /* ---------- 검색 ---------- */
+  .sticky{
+    position:sticky;top:0;z-index:30;
+    margin-top:12px;padding:8px 0 8px;
+    background:linear-gradient(var(--bg) 76%, rgba(251,246,236,0));
+    backdrop-filter:blur(6px);
+  }
+  .searchbox{
+    display:flex;align-items:center;gap:8px;
+    background:var(--card);border:1px solid var(--line);border-radius:15px;
+    box-shadow:var(--shadow);padding:9px 11px;
+  }
+  .searchbox .mag{font-size:14px;opacity:.65;flex:0 0 auto}
+  .searchbox input{
+    flex:1 1 auto;min-width:0;border:0;background:transparent;font-size:14px;padding:2px 0;
+  }
+  .searchbox input:focus{outline:none}
+  .searchbox input::-webkit-search-cancel-button{display:none}
+  .searchbox .clear{
+    display:none;flex:0 0 auto;width:22px;height:22px;border-radius:50%;
+    background:var(--line-soft);color:var(--ink-soft);font-size:11px;align-items:center;justify-content:center;
+  }
+  .searchbox .clear.on{display:flex}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 2px 2px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:0 0 auto;font-size:12px;font-weight:700;color:var(--ink-soft);
+    background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 11px;
+    white-space:nowrap;
+  }
+  .chip.on{background:var(--sage);border-color:var(--sage);color:#fff}
+
+  /* ---------- 탭 ---------- */
+  .tabs{display:flex;gap:6px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+  .tab{
+    flex:1 1 0;text-align:center;font-size:12.5px;font-weight:700;color:var(--sub);
+    padding:9px 4px;border-radius:11px;letter-spacing:-.01em;
+  }
+  .tab[aria-selected="true"]{background:var(--sage);color:#fff;box-shadow:0 3px 8px rgba(94,124,86,.25)}
+  main{padding-top:12px}
+
+  /* ---------- 공용 카드 ---------- */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .sect-title{font-size:13px;font-weight:800;color:var(--ink-soft);letter-spacing:-.01em;margin:18px 2px 8px;display:flex;align-items:center;gap:6px}
+  .sect-title .count{font-weight:700;color:var(--sub);font-size:11.5px}
+  .week-summary{
+    display:flex;gap:9px;align-items:flex-start;
+    background:linear-gradient(135deg,#f4f8ef,#fbf3e2);
+    border:1px solid var(--line);border-radius:16px;padding:11px 13px;font-size:12.5px;color:var(--ink-soft);
+  }
+  .week-summary .em{font-size:15px;line-height:1.3}
+  .empty{
+    text-align:center;padding:34px 18px;color:var(--sub);font-size:13px;
+    background:var(--card-2);border:1px dashed var(--line);border-radius:var(--radius);
+  }
+  .empty b{display:block;color:var(--ink-soft);margin-bottom:4px;font-size:14px}
+  .empty .other{margin-top:10px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+  .empty .other button{font-size:12px;font-weight:700;color:var(--sage-deep);background:var(--sage-soft);border-radius:999px;padding:6px 11px}
+
+  /* ---------- 식단 카드 ---------- */
+  .meal-card{
+    margin-bottom:10px;overflow:hidden;
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .meal-card.is-open{border-color:#cdddc2;box-shadow:0 12px 30px rgba(120,146,110,.16)}
+  .meal-head{display:flex;align-items:center;gap:10px;width:100%;padding:13px 13px 11px;text-align:left}
+  .day-badge{
+    flex:0 0 auto;width:44px;height:46px;border-radius:13px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:var(--sage-soft);color:var(--sage-deep);line-height:1.1;
+  }
+  .day-badge b{font-size:16px;font-weight:800}
+  .day-badge em{font-style:normal;font-size:9.5px;font-weight:700;opacity:.85;margin-top:2px}
+  .day-badge.wk{background:var(--amber-soft);color:#9a6a1f}
+  .day-badge.sun{background:var(--amber-soft);color:#9a6a1f}
+  .day-badge.wed{background:#eef4e7;color:#4e6b47;box-shadow:inset 0 0 0 1.5px #cfe0c2}
+  .day-badge.thu{background:var(--rose-soft);color:#a45a4f}
+  .meal-main{flex:1 1 auto;min-width:0}
+  .meal-main .menu{display:block;font-size:15.5px;font-weight:800;letter-spacing:-.02em;line-height:1.3}
+  .meal-main .sub{display:block;font-size:11.5px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .time-chip{
+    flex:0 0 auto;font-size:11px;font-weight:700;color:var(--sage-deep);
+    background:var(--sage-soft);border-radius:999px;padding:4px 8px;
+  }
+  .time-chip.hot{background:var(--rose-soft);color:#a45a4f}
+  .chev{flex:0 0 auto;color:var(--sub);font-size:13px;transition:transform .18s ease}
+  .meal-card.is-open .chev{transform:rotate(180deg)}
+  .badges{display:flex;flex-wrap:wrap;gap:5px;padding:0 13px 12px}
+  .badge{font-size:10.5px;font-weight:700;border-radius:999px;padding:3px 8px;line-height:1.5}
+  .badge.batch{background:#eef4e7;color:#4e6b47;border:1px solid #d9e6ce}
+  .badge.quick{background:var(--rose-soft);color:#a45a4f}
+  .badge.simple{background:#fff6e2;color:#8a6316;border:1px solid #f0dcb0;font-weight:800}
+  .badge.tag{background:var(--line-soft);color:var(--ink-soft)}
+  .recipe{border-top:1px dashed var(--line);padding:13px 13px 15px;background:linear-gradient(#fffdf8,#fdfaf2)}
+  .recipe-meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .recipe-meta span{font-size:11px;color:var(--ink-soft);background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 9px}
+  .note{border-radius:13px;padding:9px 11px;font-size:12px;margin-bottom:8px;line-height:1.55}
+  .note b{display:block;font-size:10.5px;letter-spacing:.02em;margin-bottom:2px}
+  .note.kid{background:var(--amber-soft);color:#7d5a20}
+  .note.kid b{color:#9a6a1f}
+  .note.adult{background:var(--rose-soft);color:#7f463c}
+  .note.adult b{color:#a45a4f}
+  .recipe h4{font-size:12px;font-weight:800;color:var(--sage-deep);margin:12px 0 6px;display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
+  .recipe h4 .h4-note{font-size:10.5px;font-weight:600;color:var(--sub)}
+  .ings{list-style:none;padding:0;display:grid;grid-template-columns:1fr;gap:0}
+  .ings li{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:5px 2px;border-bottom:1px dotted var(--line-soft)}
+  .ings li:last-child{border-bottom:0}
+  .ing-amt{color:var(--sub);font-size:11.5px;white-space:nowrap;flex:0 0 auto}
+  .steps{margin:0;padding-left:0;list-style:none;counter-reset:step}
+  .steps li{
+    position:relative;padding:0 0 0 26px;margin-bottom:8px;font-size:12.5px;line-height:1.6;counter-increment:step;
+  }
+  .steps li::before{
+    content:counter(step);position:absolute;left:0;top:1px;
+    width:19px;height:19px;border-radius:50%;background:var(--sage-soft);color:var(--sage-deep);
+    font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center;
+  }
+  .tips{font-size:11.5px;color:var(--ink-soft);background:#fff;border:1px dashed var(--line);border-radius:12px;padding:8px 10px;margin-top:10px;line-height:1.55}
+
+  /* ---------- 장보기 ---------- */
+  .budget{padding:14px 14px 12px}
+  .budget-top{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+  .budget-top .label{font-size:11.5px;color:var(--sub);font-weight:700;line-height:1.45}
+  .budget-top .label .goal{color:var(--sage-deep);font-size:11.5px}
+  .budget-top .amount{font-size:24px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+  .budget-top .amount small{font-size:12px;font-weight:700;color:var(--sub);margin-left:2px}
+  .budget-top .range{font-size:11px;color:var(--sub);text-align:right;line-height:1.4}
+  .bar{position:relative;height:9px;border-radius:999px;background:var(--line-soft);margin:12px 0 7px;overflow:hidden}
+  .bar .fill{position:absolute;inset:0 auto 0 0;border-radius:999px;background:linear-gradient(90deg,#a8c39a,#6f9164)}
+  .bar .fill.over{background:linear-gradient(90deg,#e8b56a,#d9873b)}
+  .bar-min{position:absolute;top:-3px;bottom:-3px;width:2px;background:#c9b79c;border-radius:2px}
+  .budget-foot{display:flex;justify-content:space-between;font-size:11px;color:var(--sub)}
+  .budget-foot b{color:var(--sage-deep)}
+  .shop-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 2px 8px}
+  .shop-tools .left{font-size:11.5px;color:var(--sub);font-weight:700}
+  .shop-tools .reset{font-size:11.5px;font-weight:700;color:var(--rose);background:var(--rose-soft);border-radius:999px;padding:5px 10px}
+  .cat{margin-bottom:10px;overflow:hidden}
+  .cat-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 13px;background:var(--card-2);border-bottom:1px solid var(--line-soft)}
+  .cat-head .name{font-size:12.5px;font-weight:800;color:var(--ink-soft);display:flex;align-items:center;gap:6px}
+  .cat-head .sum{font-size:11.5px;font-weight:700;color:var(--sub)}
+  .items{list-style:none;padding:0;margin:0}
+  .item{display:flex;align-items:flex-start;gap:9px;padding:10px 13px;border-bottom:1px solid var(--line-soft)}
+  .item:last-child{border-bottom:0}
+  .item input{
+    appearance:none;-webkit-appearance:none;flex:0 0 auto;width:20px;height:20px;margin:1px 0 0;
+    border:1.6px solid #d6c7b2;border-radius:7px;background:#fff;position:relative;
+  }
+  .item input:checked{background:var(--sage);border-color:var(--sage)}
+  .item input:checked::after{
+    content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;
+    border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);
+  }
+  .item .body{flex:1 1 auto;min-width:0}
+  .item .nm{display:block;font-size:13px;font-weight:700;line-height:1.4}
+  .item .meta{display:block;font-size:10.5px;color:var(--sub);margin-top:2px}
+  .item .price{flex:0 0 auto;font-size:12px;font-weight:700;color:var(--ink-soft);white-space:nowrap;padding-top:1px}
+  .item.done .nm,.item.done .price{color:#b3a597;text-decoration:line-through}
+  .item.done .meta{opacity:.6}
+  .total-row{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--sage-soft);border-radius:16px;margin-top:10px}
+  .total-row .t{font-size:12.5px;font-weight:800;color:var(--sage-deep)}
+  .total-row .v{font-size:17px;font-weight:800;color:var(--sage-deep)}
+  .pantry{margin-top:14px;padding:12px 14px}
+  .pantry h3{font-size:12px;font-weight:800;color:var(--ink-soft);margin-bottom:6px}
+  .pantry ul{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:5px}
+  .pantry li{font-size:10.5px;color:var(--ink-soft);background:var(--line-soft);border-radius:999px;padding:3px 8px}
+  .pantry p{font-size:10.5px;color:var(--sub);margin-top:8px;line-height:1.5}
+
+  /* ---------- 레시피 모아보기 ---------- */
+  .rc-card{margin-bottom:9px;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+  .rc-card.is-open{border-color:#cdddc2}
+  .rc-head{display:flex;align-items:center;gap:9px;width:100%;padding:12px 13px;text-align:left}
+  .rc-day{flex:0 0 auto;font-size:10.5px;font-weight:800;color:var(--sage-deep);background:var(--sage-soft);border-radius:8px;padding:4px 7px;line-height:1.2;text-align:center}
+  .rc-day.thu{color:#a45a4f;background:var(--rose-soft)}
+  .rc-day.sun{color:#9a6a1f;background:var(--amber-soft)}
+  .rc-day.wed{color:#4e6b47;background:#eef4e7}
+  .rc-main{flex:1 1 auto;min-width:0}
+  .rc-main .nm{display:block;font-size:14px;font-weight:800;letter-spacing:-.02em}
+  .rc-main .mt{display:block;font-size:10.5px;color:var(--sub);margin-top:1px}
+  .rc-card .recipe{border-top:1px dashed var(--line)}
+  footer{margin:22px 4px 6px;font-size:10.5px;color:var(--sub);text-align:center;line-height:1.7}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <h1>🍱 우리집 주간 식단 보드</h1>
+    <p class="who" id="whoText"></p>
+    <div class="weekbar">
+      <button class="nav" id="prevWeek" aria-label="이전 주차">‹</button>
+      <select id="weekSelect" aria-label="주차 선택"></select>
+      <button class="nav" id="nextWeek" aria-label="다음 주차">›</button>
+    </div>
+    <div class="weekmeta">
+      <span id="weekRange"></span>
+      <span class="pill" id="budgetPill"></span>
+    </div>
+  </header>
+
+  <div class="sticky">
+    <div class="searchbox">
+      <span class="mag" aria-hidden="true">🔍</span>
+      <input id="search" type="search" inputmode="search" autocomplete="off" spellcheck="false"
+             placeholder="메뉴 · 재료 · 태그 검색 (예: 주먹밥, 엄마+아이)" aria-label="식단 검색">
+      <button class="clear" id="searchClear" aria-label="검색어 지우기">✕</button>
+    </div>
+    <div class="chips" id="quickChips" role="group" aria-label="빠른 태그"></div>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="보기 선택">
+    <button class="tab" data-tab="plan" role="tab" aria-selected="true">📋 식단표</button>
+    <button class="tab" data-tab="shop" role="tab" aria-selected="false">🛒 장보기</button>
+    <button class="tab" data-tab="recipes" role="tab" aria-selected="false">📖 레시피</button>
+  </nav>
+
+  <div id="searchInfo" class="week-summary hidden" style="margin-top:10px" role="status" aria-live="polite"></div>
+
+  <main>
+    <section id="panel-plan" class="panel" role="tabpanel" aria-label="식단표"></section>
+    <section id="panel-shop" class="panel hidden" role="tabpanel" aria-label="장보기"></section>
+    <section id="panel-recipes" class="panel hidden" role="tabpanel" aria-label="레시피"></section>
+  </main>
+
+  <footer>
+    <div id="footNote">데이터: data/meal-plans.json · 지난 주차는 위 드롭다운에서 골라 볼 수 있어요.</div>
+  </footer>
+</div>
+
+<script id="meal-data" type="application/json">{"schema_version":1,"generated_by":"scripts/build_meal_board.py","household":{"label":"어른 2 + 초등 2학년(8세) + 유치원 6세","serving":"온 가족 6끼는 약 3인분(밥 4공기), 엄마+아이 2끼는 약 2인분(밥 2공기)","note":"주일·수요일 저녁은 엄마+아이 둘만 먹어서 볶음밥·주먹밥 같은 한 그릇으로 15분에 끝냅니다. 집에 남은 배추는 사지 않고 월 참치쌈밥·화 김치찌개·목 삼겹살 쌈에 몰아 넣어 주 초에 다 소진하며, 토요일 저녁은 배추 없이 두부조림·계란국으로 냅니다. 목요일은 늦은 퇴근이라 삼겹살을 구워 20분 만에 냅니다. 나머지 6끼는 온 가족 3인분이고, 매운맛은 아이 그릇을 먼저 덜어낸 뒤 어른 것에만 더합니다."},"pantry_assumed":{"title":"집에 있다고 가정한 것 (장보기 금액에 없음)","items":["간장 · 국간장","설탕 · 소금 · 식용유 · 참기름","다진마늘 · 후추 · 고춧가루","맛술 · 식초 · 케첩","밥(쌀)","집에 남은 배추 (월·화·목에 소진)"],"note":"이번 주는 마요네즈까지 장보기 목록에 넣어 수요일 참치마요 주먹밥과 월요일 참치쌈밥 양념에 씁니다. 집에 마요네즈가 있으면 2,700원을 빼면 됩니다. 집에 남은 배추는 사지 않고 월·화·목 세 끼에 몰아 넣어 다 씁니다."},"weeks":[{"id":"2026-W49","index":1,"title":"1주차 · 주일 시작 (11/29 ~ 12/5)","date_range":{"start":"2026-11-29","end":"2026-12-05","label":"2026-11-29(일) ~ 2026-12-05(토)"},"is_current":true,"summary":"이번 주는 15품목 56,600원으로 8끼를 맞췄습니다. 집에 남은 배추를 월 참치쌈밥·화 김치찌개·목 삼겹살 쌈에 몰아 넣어 주 초에 전부 소진하고, 토요일 저녁에는 배추를 쓰지 않습니다. 햄 200g은 주일 볶음밥과 화 계란말이에, 참치캔 2개는 월 쌈밥과 수 주먹밥에, 닭다리살 500g은 금·토 카레로 나눠 한 번 쓰고 버리는 재료가 없습니다. 주일·수요일은 엄마+아이 15분 한 그릇, 목요일(늦은 퇴근)은 20분 삼겹살 구이입니다.","budget_estimate":{"currency":"KRW","total":56600,"target_min":50000,"target_max":60000,"note":"집에 있는 양념은 빼고 이번 주에 실제로 사는 15품목만 합산한 예상 금액입니다. 집에 있는 남은 배추를 월·화·목에 소진하기로 해서 알배기배추 3,200원을 빼 56,600원이고, 삼겹살 500g을 넣고도 6만 원 아래에 맞췄습니다. 햄 200g은 주일·화 두 끼에 나눠 씁니다."},"meals":[{"id":"sun-dinner","weekday":"일","weekday_full":"일요일","date":"2026-11-29","slot":"저녁","label":"주일 저녁","menu":"햄계란볶음밥","sub_menu":"김가루 · 김치 · 케첩","serving":"2인분 (엄마+아이, 밥 2공기)","duration_min":15,"difficulty":"아주 쉬움","quick":true,"simple":true,"for_who":"엄마+아이","batch":null,"tags":["주일","한 그릇","볶음밥","아이추천"],"ingredients":[{"name":"밥","amount":"2공기 (약 400g)"},{"name":"햄","amount":"100g"},{"name":"계란","amount":"2개"},{"name":"당근","amount":"1/4개"},{"name":"양파","amount":"1/2개"},{"name":"대파","amount":"1/2대"},{"name":"조미김","amount":"1/2봉 (김가루)"},{"name":"식용유","amount":"1큰술 (집)"},{"name":"간장","amount":"1/2큰술 (집)"},{"name":"소금","amount":"약간 (집)"},{"name":"참기름","amount":"1작은술 (집)"},{"name":"케첩","amount":"1큰술 (집, 아이용)"}],"steps":["햄은 0.7cm로 깍둑 썰고, 당근·양파는 잘게 다지고, 대파는 송송 썬다 (3분).","계란 2개를 풀어 소금 간하고 팬에 1분 스크램블 해 따로 덜어 둔다.","같은 팬에 식용유를 두르고 햄을 2분 볶아 겉을 노릇하게 만든 뒤 당근·양파를 넣어 2분 더 볶는다.","밥 2공기를 넣고 간장 1/2큰술로 간하며 3분 볶고, 계란·대파를 넣어 1분 더 볶는다.","참기름과 김가루를 뿌려 섞고 그릇에 담아 김치와 케첩을 곁들인다."],"kid_note":"햄은 작게 썰어 아이가 골라내지 않게 하고, 케첩은 따로 찍어 먹게 해 주세요. 계란은 잘게 섞어 주면 골고루 먹어요.","adult_note":"어른 것은 김치를 잘게 다져 넣거나 후추·고춧가루를 조금 뿌리면 담백한 볶음밥이 칼칼해집니다.","tips":"찬밥 2공기면 15분에 끝나요. 햄 200g 중 남은 100g은 화요일 햄 계란말이에 그대로 쓰니 따로 살 것이 없습니다."},{"id":"mon-dinner","weekday":"월","weekday_full":"월요일","date":"2026-11-30","slot":"저녁","label":"월요일 저녁","menu":"참치쌈밥 (배추쌈)","sub_menu":"집에 남은 배추 쌈 · 쌈장 · 김치","serving":"3인분 (밥 4공기)","duration_min":25,"difficulty":"쉬움","quick":false,"batch":null,"tags":["참치","쌈밥","배추","아이추천"],"ingredients":[{"name":"밥","amount":"4공기"},{"name":"참치캔","amount":"1개 (150g)"},{"name":"집에 있는 배추","amount":"쌈잎 14장 (남은 배추 절반 이상)"},{"name":"쌈장","amount":"3큰술"},{"name":"마요네즈","amount":"1큰술"},{"name":"조미김","amount":"1/2봉 (김가루)"},{"name":"대파","amount":"1/2대"},{"name":"참기름","amount":"1큰술 (집)"},{"name":"간장","amount":"1작은술 (집)"},{"name":"다진마늘","amount":"1/2작은술 (집)"},{"name":"소금","amount":"약간 (집)"}],"steps":["집에 남은 배추는 잎을 한 장씩 떼어 찬물에 10분 담갔다가 물기를 빼고, 큰 잎은 반으로 자른다. 잎이 넉넉하면 14장까지 준비해 쌈으로 많이 먹는다.","참치캔은 기름을 완전히 따라내고 마요네즈 1큰술·간장 1작은술과 섞는다.","따뜻한 밥 4공기에 참기름·소금을 넣고 참치·김가루·송송 썬 대파를 넣어 가볍게 섞는다.","쌈장 3큰술에 다진마늘·참기름 1작은술을 섞어 쌈장소스를 만든다.","배추잎에 참치밥을 한 숟가락 올리고 쌈장소스를 조금 얹어 싸 먹는다."],"kid_note":"배추잎을 반으로 잘라 밥을 적게 올려 주면 한입에 먹기 좋아요. 쌈장은 아주 조금만, 참치밥만 따로 먹여도 잘 먹습니다.","adult_note":"쌈장에 고춧가루 1작은술을 더하면 칼칼해져요. 배추잎에 밥을 넣고 돌돌 말아 김치와 함께 먹어도 좋습니다.","tips":"집에 남은 배추로 이날 쌈밥에 14장을 넉넉히 쓰고, 남은 잎은 화요일 찌개와 목요일 고기 구이 쌈에 이어 마저 씁니다(사는 배추 없음). 참치캔 1개는 남겨 두었다가 이번 주 다른 한 그릇 끼에 씁니다."},{"id":"tue-dinner","weekday":"화","weekday_full":"화요일","date":"2026-12-01","slot":"저녁","label":"화요일 저녁","menu":"배추·두부 김치찌개","sub_menu":"햄 계란말이 · 김","serving":"3인분 (밥 4공기)","duration_min":25,"difficulty":"쉬움","quick":false,"batch":null,"tags":["국·찌개","배추","두부","아이추천"],"ingredients":[{"name":"집에 있는 배추","amount":"남은 잎 6~8장 (넉넉히)"},{"name":"포기김치","amount":"1/4포기 (약 300g)"},{"name":"두부","amount":"1모"},{"name":"햄","amount":"100g"},{"name":"계란","amount":"3개"},{"name":"양파","amount":"1/2개"},{"name":"대파","amount":"1/2대"},{"name":"물","amount":"700ml"},{"name":"다진마늘","amount":"1큰술 (집)"},{"name":"고춧가루","amount":"1작은술 (집)"},{"name":"참기름","amount":"1큰술 (집)"},{"name":"식용유","amount":"1큰술 (집)"},{"name":"소금","amount":"약간 (집)"},{"name":"밥","amount":"4공기"}],"steps":["배추는 4cm로, 김치는 4cm로 크게 썰고 두부는 1cm, 양파는 도톰하게 썬다.","냄비에 참기름을 두르고 김치를 3분 볶다가 배추·양파를 넣어 2분 더 볶는다.","물 700ml를 붓고 끓어오르면 중약불에서 10분 끓인 뒤 두부·다진마늘·고춧가루를 넣고 5분 더 끓인다.","그사이 햄은 잘게 다지고 계란 3개를 풀어 햄·소금을 섞는다.","팬에 식용유를 두르고 계란물을 부어 약불에서 4분 말아 한입 크기로 썬다.","찌개에 대파를 넣고 간을 맞춰 아이 그릇을 먼저 덜고, 밥·계란말이·김과 함께 낸다."],"kid_note":"김치를 크게 썰어 매운맛이 적게 우러나게 하고 국물은 조금만. 두부와 배추는 으깨서 밥에 말아 주고 계란말이를 먼저 주세요.","adult_note":"어른 그릇에는 고춧가루 1작은술과 후추를 더해 칼칼하게. 김치가 덜 익었으면 식초 1작은술로 신맛을 보태세요.","tips":"집에 남은 배추를 넉넉히 넣어 이날 찌개에서 한 번 크게 소진합니다. 김치는 4cm로 크게 썰어야 아이가 먹기 좋고 매운맛도 덜합니다. 남은 찌개는 다음 날 아침 국으로 데워 먹어도 좋아요."},{"id":"wed-dinner","weekday":"수","weekday_full":"수요일","date":"2026-12-02","slot":"저녁","label":"수요일 저녁","menu":"참치마요 주먹밥","sub_menu":"김가루 · 김치","serving":"2인분 (엄마+아이, 밥 2공기)","duration_min":15,"difficulty":"아주 쉬움","quick":true,"simple":true,"for_who":"엄마+아이","batch":null,"tags":["한 그릇","주먹밥","참치","아이추천"],"ingredients":[{"name":"밥","amount":"2공기 (약 400g)"},{"name":"참치캔","amount":"1개 (150g)"},{"name":"마요네즈","amount":"2큰술"},{"name":"계란","amount":"2개"},{"name":"당근","amount":"1/4개"},{"name":"대파","amount":"1/2대"},{"name":"조미김","amount":"1/2봉 (김가루)"},{"name":"참기름","amount":"1큰술 (집)"},{"name":"소금","amount":"약간 (집)"},{"name":"간장","amount":"1작은술 (집)"},{"name":"포기김치","amount":"조금 (곁들임)"}],"steps":["참치캔은 기름을 완전히 따라내고 마요네즈 2큰술·간장 1작은술과 섞는다.","당근은 잘게 다져 1분 볶고, 계란 2개는 소금 간해 스크램블로 2분 익힌다.","따뜻한 밥 2공기에 참기름·소금을 넣고 참치마요·당근·계란·송송 썬 대파를 넣어 섞는다.","김가루를 넣고 가볍게 섞은 뒤 한입 크기로 동글동글 6~7개를 만든다.","접시에 담고 김치를 곁들여 낸다."],"kid_note":"마요네즈는 2큰술만, 계란과 당근은 넉넉히. 한입 크기로 작게 만들어 손으로 집어 먹기 좋게 주세요.","adult_note":"어른 주먹밥에는 김치를 잘게 다져 섞으면 담백한 맛에 칼칼함이 붙어요. 김가루를 듬뿍 뿌려도 좋습니다.","tips":"참치 기름을 완전히 빼야 느끼하지 않아요. 15분이면 끝나고 설거지도 적어요. 마요네즈가 남으면 다음 주 샌드위치에 쓰면 됩니다."},{"id":"thu-dinner","weekday":"목","weekday_full":"목요일","date":"2026-12-03","slot":"저녁","label":"목요일 저녁","menu":"삼겹살 구이","sub_menu":"집에 남은 배추 쌈 · 쌈장 · 김치","serving":"3인분 (밥 4공기)","duration_min":20,"difficulty":"아주 쉬움","quick":true,"batch":null,"tags":["초간단","목요일","삼겹살","아이추천","한 상 차림"],"ingredients":[{"name":"삼겹살(돼지고기)","amount":"500g"},{"name":"집에 있는 배추","amount":"남은 잎 전부 (6장 내외, 쌈용)"},{"name":"쌈장","amount":"3큰술"},{"name":"포기김치","amount":"1/4포기 (곁들임)"},{"name":"대파","amount":"1/2대"},{"name":"다진마늘","amount":"1큰술 (집)"},{"name":"소금","amount":"약간 (집)"},{"name":"후추","amount":"약간 (집)"},{"name":"참기름","amount":"1작은술 (집)"},{"name":"밥","amount":"4공기"}],"steps":["집에 남은 배추 잎을 전부 떼어 찬물에 씻어 물기를 빼고, 김치는 한입 크기로 썬다 (7분). 잎이 모자라면 그만큼만 쌈으로 쓰고 김치·쌈장을 곁들인다.","쌈장 3큰술에 다진마늘·참기름 1작은술을 섞어 쌈장소스를 만든다.","팬을 달군 뒤 삼겹살에 소금·후추를 살짝 뿌려 앞뒤로 8~10분 노릇하게 굽는다.","고기가 다 익으면 가위로 한입 크기로 자르고 대파를 팬에 넣어 1분 더 굽는다.","배추쌈·쌈장·김치·밥과 함께 상에 낸다."],"kid_note":"아이 몫은 잘 익은 고기만 골라 작게 잘라 주고, 쌈장 대신 소금을 조금. 배추쌈에 밥을 조금 싸 주면 잘 먹어요.","adult_note":"김치와 쌈장에 고기를 싸 먹고, 대파는 팬에 남은 기름에 구워 곁들이면 향이 좋아요.","tips":"늦게 퇴근해도 씻어 둔 배추와 쌈장만 꺼내면 20분에 상이 차려집니다. 집에 남은 배추는 이날 쌈으로 마지막까지 털고, 모자라면 김치·쌈장으로 대신합니다. 밥은 아침에 예약해 두면 퇴근 후 바로 먹을 수 있습니다."},{"id":"fri-dinner","weekday":"금","weekday_full":"금요일","date":"2026-12-04","slot":"저녁","label":"금요일 저녁","menu":"순한 닭다리살 카레","sub_menu":"김치","serving":"3인분 (밥 4공기)","duration_min":30,"difficulty":"쉬움","quick":false,"batch":{"group":"순한 닭다리살 카레","day":1,"of":2},"tags":["이틀연속","1/2일차","아이추천","한 냄비"],"ingredients":[{"name":"닭다리살","amount":"500g"},{"name":"감자","amount":"2개"},{"name":"양파","amount":"1개"},{"name":"당근","amount":"1개"},{"name":"카레가루(순한맛)","amount":"1봉 (100g)"},{"name":"물","amount":"900ml"},{"name":"식용유","amount":"1큰술 (집)"},{"name":"고춧가루","amount":"1작은술 (집, 어른용)"},{"name":"포기김치","amount":"곁들임"},{"name":"밥","amount":"4공기"}],"steps":["닭다리살은 한입 크기로, 감자·당근·양파는 깍둑썰기한다.","냄비에 기름을 두르고 닭고기를 3분 볶아 겉면을 익힌다.","채소를 모두 넣고 3분 더 볶다가 물 900ml를 부어 12분 끓인다.","불을 끄고 카레가루 1봉을 풀어 넣은 뒤 약불에서 5분 저어가며 끓인다.","아이 그릇을 먼저 덜고, 어른 그릇에만 고춧가루를 섞는다.","밥과 김치를 곁들여 낸다."],"kid_note":"순한맛 그대로, 6세 그릇에는 물을 조금 보태 묽게. 감자·당근을 많이 얹어 주면 잘 먹어요.","adult_note":"고춧가루 1작은술을 섞으면 은근히 매콤해집니다. 김치를 곁들이면 느끼함이 잡혀요.","tips":"이 냄비 그대로 식혀 냉장 보관하면 토요일 점심이 해결돼요. 데울 때 물 100ml만 추가. 닭다리살 500g에 채소를 넉넉히 넣어 3인분을 맞췄습니다."},{"id":"sat-lunch","weekday":"토","weekday_full":"토요일","date":"2026-12-05","slot":"점심","label":"토요일 점심","menu":"카레 덮밥 (이어 먹기)","sub_menu":"계란프라이 · 김","serving":"3인분 (밥 4공기)","duration_min":12,"difficulty":"아주 쉬움","quick":true,"batch":{"group":"순한 닭다리살 카레","day":2,"of":2},"tags":["이틀연속","2/2일차","초간단","아이추천","주말점심"],"ingredients":[{"name":"어제 끓인 카레","amount":"그대로"},{"name":"물","amount":"100ml"},{"name":"밥","amount":"4공기"},{"name":"계란","amount":"4개"},{"name":"식용유","amount":"1큰술 (집)"},{"name":"조미김","amount":"약간"}],"steps":["카레에 물 100ml를 넣고 약불에서 6분 데운다.","계란프라이 4개를 반숙으로 부친다 (4분).","밥 위에 카레를 얹고 계란프라이와 김을 올린다."],"kid_note":"6세는 계란 노른자를 잘게 갈라 섞어 주고 카레는 조금만. 8세는 계란프라이 하나 통째로, 밥은 반 공기부터.","adult_note":"어른은 계란프라이 위에 후추·고춧가루 조금, 김치를 곁들이면 든든합니다.","tips":"카레가 남으면 1인분씩 소분해 두면 다음 주 평일 아침으로도 써요. 계란 4개를 쓰고 남는 2구는 아침 계란후라이용입니다."},{"id":"sat-dinner","weekday":"토","weekday_full":"토요일","date":"2026-12-05","slot":"저녁","label":"토요일 저녁","menu":"두부조림 · 계란국","sub_menu":"김치 · 밥","serving":"3인분 (밥 4공기)","duration_min":25,"difficulty":"쉬움","quick":false,"batch":null,"tags":["주말","국·찌개","두부","집밥"],"ingredients":[{"name":"두부","amount":"1모"},{"name":"계란","amount":"2개"},{"name":"대파","amount":"1대"},{"name":"포기김치","amount":"곁들임"},{"name":"물","amount":"800ml"},{"name":"간장","amount":"2큰술 (집)"},{"name":"국간장","amount":"1큰술 (집)"},{"name":"설탕","amount":"1작은술 (집)"},{"name":"다진마늘","amount":"1/2작은술 (집)"},{"name":"고춧가루","amount":"1작은술 (집, 어른용)"},{"name":"참기름","amount":"1작은술 (집)"},{"name":"식용유","amount":"1큰술 (집)"},{"name":"소금","amount":"약간 (집)"},{"name":"밥","amount":"4공기"}],"steps":["두부는 1cm 두께로 썰어 소금을 살짝 뿌리고, 대파는 송송 썰고 김치는 한입 크기로 썬다 (5분).","팬에 식용유를 두르고 두부를 앞뒤로 6분 노릇하게 부친다.","간장 2큰술·물 3큰술·설탕·다진마늘·고춧가루를 섞어 조림양념을 만들고, 부친 두부에 부어 약불에서 4분 졸인 뒤 대파를 올린다.","냄비에 물 800ml를 끓여 국간장으로 간하고, 계란 2개를 풀어 천천히 부어 1분 끓인다.","계란국에 대파·참기름을 넣어 마무리하고, 두부조림·계란국·김치·밥을 한 상에 낸다."],"kid_note":"두부조림은 고춧가루를 빼고 소금 간만 한 쪽을 먼저 덜어 주세요. 계란국은 싱겁게, 계란은 잘게 풀어 넣어 주면 아이가 잘 먹습니다. 김치는 잘게 썰어 조금만.","adult_note":"두부조림에 고춧가루·후추를 조금 더하면 칼칼해지고, 계란국에 김치를 곁들이면 담백한 한 상이 됩니다.","tips":"이번 주 마지막 끼는 집에 있는 두부·계란·대파만으로 국과 조림을 차립니다. 두부 2모 중 1모는 화요일 찌개, 1모는 이날 조림에 다 쓰고, 계란 15구 중 2구가 남아 다음 주 아침에 씁니다."}],"shopping_list":{"categories":[{"id":"meat","name":"정육 · 수산","items":[{"name":"삼겹살","qty":"500g","price":15400,"used_in":["목 저녁 구이"]},{"name":"닭다리살 정육","qty":"500g","price":6500,"used_in":["금 저녁 카레"]},{"name":"참치캔","qty":"2개 (150g×2)","price":3600,"used_in":["월 참치쌈밥","수 주먹밥"]},{"name":"햄","qty":"200g","price":2900,"used_in":["주일 볶음밥","화 계란말이"]}]},{"id":"veg","name":"채소","items":[{"name":"양파","qty":"2개","price":1800,"used_in":["주일","화","금"]},{"name":"당근","qty":"2개","price":1500,"used_in":["주일","수","금"]},{"name":"감자","qty":"2개","price":1500,"used_in":["금 저녁"]},{"name":"대파","qty":"1단","price":1900,"used_in":["주일","월","화","수","목","토"]}]},{"id":"dubu","name":"두부 · 계란 · 마요네즈","items":[{"name":"두부","qty":"2모 (300g×2)","price":2600,"used_in":["화 찌개","토 조림"]},{"name":"계란","qty":"15구","price":5000,"used_in":["주일","화","수","토 점심","토 저녁"]},{"name":"마요네즈","qty":"1개 (300g)","price":2700,"used_in":["월 쌈밥 양념","수 주먹밥"]}]},{"id":"etc","name":"기타 · 양념·가공","items":[{"name":"포기김치","qty":"1/2포기 (약 1kg)","price":3300,"used_in":["화 찌개","수·목·금·토 곁들임"]},{"name":"쌈장","qty":"1개 (170g)","price":2500,"used_in":["월 쌈밥","목 삼겹살 쌈"]},{"name":"카레가루 (순한맛)","qty":"1봉 (100g)","price":3200,"used_in":["금 저녁","토 점심"]},{"name":"조미김","qty":"1봉","price":2200,"used_in":["주일","월","수","토 점심"]}]}]}}]}</script>
+<script>
+(function () {
+  'use strict';
+
+  var DATA = JSON.parse(document.getElementById('meal-data').textContent);
+  // 최신 주차가 앞에 오도록 정렬 (날짜 문자열이 ISO라 사전순 = 시간순)
+  var WEEKS = (DATA.weeks || []).slice().sort(function (a, b) {
+    var as = (a.date_range && a.date_range.start) || '';
+    var bs = (b.date_range && b.date_range.start) || '';
+    return bs.localeCompare(as);
+  });
+  var STORE_KEY = 'mealboard.checks.v1';
+
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+
+  var state = {
+    weekId: ((WEEKS.filter(function (w) { return w.is_current; })[0]) || WEEKS[0] || {}).id,
+    tab: 'plan',
+    q: '',
+    open: {},
+    checks: readChecks()
+  };
+
+  function readChecks() {
+    try {
+      var raw = window.localStorage.getItem(STORE_KEY);
+      var obj = raw ? JSON.parse(raw) : {};
+      return (obj && typeof obj === 'object') ? obj : {};
+    } catch (e) { return {}; }
+  }
+  function writeChecks() {
+    try { window.localStorage.setItem(STORE_KEY, JSON.stringify(state.checks)); } catch (e) {}
+  }
+  function checkKey(weekId, catId, name) { return weekId + '::' + catId + '::' + name; }
+  function isChecked(weekId, catId, name) { return !!state.checks[checkKey(weekId, catId, name)]; }
+  function setChecked(weekId, catId, name, on) {
+    var k = checkKey(weekId, catId, name);
+    if (on) { state.checks[k] = 1; } else { delete state.checks[k]; }
+    writeChecks();
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function hl(text, q) {
+    var t = String(text == null ? '' : text);
+    if (!q) return esc(t);
+    var lower = t.toLowerCase(), qq = q.toLowerCase(), out = '', i = 0;
+    while (i <= t.length) {
+      var idx = lower.indexOf(qq, i);
+      if (idx === -1) { out += esc(t.slice(i)); break; }
+      out += esc(t.slice(i, idx)) + '<mark>' + esc(t.slice(idx, idx + qq.length)) + '</mark>';
+      i = idx + qq.length;
+    }
+    return out;
+  }
+  function norm(s) {
+    return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function won(n) { return Number(n || 0).toLocaleString('ko-KR'); }
+
+  function currentWeek() {
+    var w = WEEKS.filter(function (x) { return x.id === state.weekId; })[0];
+    return w || WEEKS[0];
+  }
+  function weekAt(delta) {
+    // delta -1 = 더 최신 주, +1 = 더 지난 주 (주차 목록은 최신순)
+    var i = WEEKS.indexOf(currentWeek());
+    var j = i + delta;
+    if (j < 0 || j >= WEEKS.length) return null;
+    return WEEKS[j];
+  }
+
+  /* ---------- 검색 ---------- */
+  function mealHay(m) {
+    var parts = [m.menu, m.sub_menu, m.label, m.weekday, m.weekday_full, m.slot, m.difficulty, m.serving,
+      (m.tags || []).join(' '), m.kid_note, m.adult_note, m.tips];
+    // 엄마+아이 간단 메뉴는 따로 붙은 표시로도 검색에 걸리게 한다.
+    if (m.for_who) parts.push(m.for_who);
+    if (m.simple) parts.push('간단', '엄마+아이');
+    if (m.batch) parts.push('이틀연속 ' + m.batch.group + ' ' + m.batch.day + '/' + m.batch.of + '일차');
+    (m.ingredients || []).forEach(function (i) { parts.push(i.name, i.amount); });
+    (m.steps || []).forEach(function (s) { parts.push(s); });
+    return norm(parts.join(' '));
+  }
+  function mealMatches(m, q) { return !q || mealHay(m).indexOf(q) !== -1; }
+  function mealsOf(week, q) {
+    return (week.meals || []).filter(function (m) { return mealMatches(m, q); });
+  }
+  function shopMatches(cat, item, q) {
+    if (!q) return true;
+    return norm([item.name, item.qty, (item.used_in || []).join(' '), cat.name].join(' ')).indexOf(q) !== -1;
+  }
+  function weekShopTotal(week) {
+    var t = 0;
+    ((week.shopping_list || {}).categories || []).forEach(function (c) {
+      (c.items || []).forEach(function (it) { t += Number(it.price || 0); });
+    });
+    return t;
+  }
+  function otherWeekHits(q) {
+    if (!q) return [];
+    return WEEKS.filter(function (w) { return w.id !== state.weekId && mealsOf(w, q).length; })
+      .map(function (w) { return { week: w, n: mealsOf(w, q).length }; });
+  }
+
+  /* ---------- 뱃지 ---------- */
+  function dayClass(w) {
+    if (w === '일') return 'sun';
+    if (w === '수') return 'wed';
+    if (w === '토') return 'wk';
+    return w === '목' ? 'thu' : '';
+  }
+  function badgesFor(m, q) {
+    var out = [];
+    if (m.batch) {
+      out.push('<span class="badge batch">🍲 이틀 연속 ' + m.batch.day + '/' + m.batch.of + '일차 · ' + esc(m.batch.group) + '</span>');
+    }
+    if (m.simple || m.for_who) {
+      var who = m.for_who || '엄마+아이';
+      out.push('<span class="badge simple">👩‍👧 ' + hl(who, q) + ' 간단</span>');
+    }
+    if (m.quick && !m.simple) out.push('<span class="badge quick">⚡ 초간단 ' + m.duration_min + '분</span>');
+    (m.tags || []).forEach(function (t) {
+      if (/^이틀연속$/.test(t) || /일차$/.test(t)) return;
+      if (m.quick && t === '초간단') return;
+      if (m.simple && (t === '간단' || t === '엄마+아이')) return;
+      out.push('<span class="badge tag">' + hl(t, q) + '</span>');
+    });
+    return out.join('');
+  }
+
+  /* ---------- 레시피 본문 ---------- */
+  function recipeBody(m, q) {
+    var h = '';
+    h += '<div class="recipe-meta">';
+    if (m.serving) h += '<span>🍚 ' + esc(m.serving) + '</span>';
+    h += '<span>⏱ ' + m.duration_min + '분</span>';
+    if (m.difficulty) h += '<span>난이도 ' + esc(m.difficulty) + '</span>';
+    h += '</div>';
+    if (m.kid_note) h += '<div class="note kid"><b>아이 그릇 먼저</b>' + esc(m.kid_note) + '</div>';
+    if (m.adult_note) h += '<div class="note adult"><b>어른 입맛</b>' + esc(m.adult_note) + '</div>';
+    h += '<h4>재료</h4><ul class="ings">';
+    (m.ingredients || []).forEach(function (i) {
+      h += '<li><span class="ing-name">' + hl(i.name, q) + '</span><span class="ing-amt">' + esc(i.amount) + '</span></li>';
+    });
+    h += '</ul>';
+    h += '<h4>조리 순서</h4><ol class="steps">';
+    (m.steps || []).forEach(function (s) { h += '<li>' + esc(s) + '</li>'; });
+    h += '</ol>';
+    if (m.tips) h += '<p class="tips">💡 ' + esc(m.tips) + '</p>';
+    return h;
+  }
+
+  /* ---------- 렌더: 헤더 ---------- */
+  function renderHeader() {
+    var w = currentWeek();
+    $('#whoText').textContent = (DATA.household && DATA.household.label ? DATA.household.label + ' · ' : '') +
+      (DATA.household && DATA.household.serving ? DATA.household.serving : '');
+    var sel = $('#weekSelect');
+    sel.innerHTML = WEEKS.map(function (x) {
+      var idx = x.index != null ? x.index + '주차 · ' : '';
+      return '<option value="' + esc(x.id) + '"' + (x.id === w.id ? ' selected' : '') + '>' +
+        esc(idx + x.date_range.label) + '</option>';
+    }).join('');
+    var itemN = 0;
+    ((w.shopping_list || {}).categories || []).forEach(function (c) { itemN += (c.items || []).length; });
+    $('#weekRange').textContent = (w.meals || []).length + '끼 · 장보기 ' + itemN + '품목';
+    var total = weekShopTotal(w);
+    var target = (w.budget_estimate || {}).target_max || 60000;
+    var pill = $('#budgetPill');
+    pill.textContent = '🛒 예상 ' + won(total) + '원';
+    pill.className = 'pill' + (total > target ? ' warn' : '');
+    $('#prevWeek').disabled = !weekAt(1);
+    $('#nextWeek').disabled = !weekAt(-1);
+  }
+
+  /* ---------- 렌더: 검색 정보 ---------- */
+  function renderSearchInfo() {
+    var box = $('#searchInfo');
+    var q = state.q;
+    if (!q) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+    var w = currentWeek();
+    var meals = mealsOf(w, q);
+    var shopN = 0;
+    ((w.shopping_list || {}).categories || []).forEach(function (c) {
+      (c.items || []).forEach(function (it) { if (shopMatches(c, it, q)) shopN++; });
+    });
+    var h = '<span class="em">🔍</span><div><b>‘' + esc(state.q) + '’</b> 검색 결과 · 이 주차 식단 ' + meals.length + '끼 · 장보기 ' + shopN + '개';
+    var others = otherWeekHits(q);
+    if (others.length) {
+      h += '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">' + others.map(function (o) {
+        return '<button class="chip" data-goweek="' + esc(o.week.id) + '">' + esc((o.week.index != null ? o.week.index + '주차' : o.week.title) + '에서 ' + o.n + '개 보기') + '</button>';
+      }).join('') + '</div>';
+    }
+    if (!meals.length) {
+      h += '<div style="margin-top:6px;color:#a45a4f">이 주차 식단에는 없어요. 다른 말로 찾아보거나 태그를 눌러 보세요.</div>';
+    }
+    h += '</div>';
+    box.innerHTML = h;
+    box.classList.remove('hidden');
+  }
+
+  /* ---------- 렌더: 식단표 ---------- */
+  function renderPlan() {
+    var w = currentWeek(), q = state.q;
+    var meals = mealsOf(w, q);
+    var el = $('#panel-plan');
+    if (!meals.length) {
+      el.innerHTML = '<div class="empty"><b>이 주차에는 맞는 식단이 없어요</b>' +
+        (q ? '‘' + esc(state.q) + '’ 대신 재료 이름이나 태그로 찾아보세요.' : '아직 식단이 없습니다.') + '</div>';
+      return;
+    }
+    var h = '';
+    if (w.summary) {
+      h += '<div class="week-summary"><span class="em">🍲</span><div>' + esc(w.summary) + '</div></div>';
+      h += '<div class="sect-title">이번 주 식단 <span class="count">' + (q ? '‘' + esc(state.q) + '’ ' + meals.length + '끼 / 전체 ' + (w.meals || []).length + '끼' : (w.meals || []).length + '끼 · 주일~토') + '</span></div>';
+    }
+    h += meals.map(function (m) {
+      var open = !!state.open[m.id];
+      return '<article class="meal-card' + (open ? ' is-open' : '') + '" data-card-meal="' + esc(m.id) + '">' +
+        '<button class="meal-head" data-toggle-meal="' + esc(m.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="recipe-' + esc(m.id) + '">' +
+          '<span class="day-badge ' + dayClass(m.weekday) + '"><b>' + esc(m.weekday) + '</b><em>' + esc(m.slot) + '</em></span>' +
+          '<span class="meal-main"><span class="menu">' + hl(m.menu, q) + '</span>' +
+            (m.sub_menu ? '<span class="sub">' + hl(m.sub_menu, q) + '</span>' : '') + '</span>' +
+          '<span class="time-chip' + (m.quick ? ' hot' : '') + '">⏱ ' + m.duration_min + '분</span>' +
+          '<span class="chev" aria-hidden="true">⌄</span>' +
+        '</button>' +
+        '<div class="badges">' + badgesFor(m, q) + '</div>' +
+        '<div class="recipe" id="recipe-' + esc(m.id) + '" data-recipe-for="' + esc(m.id) + '"' + (open ? '' : ' hidden') + '>' +
+          recipeBody(m, q) + '</div>' +
+      '</article>';
+    }).join('');
+    el.innerHTML = h;
+  }
+
+  /* ---------- 렌더: 장보기 ---------- */
+  function renderShop() {
+    var w = currentWeek(), q = state.q;
+    var cats = ((w.shopping_list || {}).categories || []);
+    var budget = w.budget_estimate || {};
+    var total = weekShopTotal(w);
+    var tmin = budget.target_min || 50000, tmax = budget.target_max || 60000;
+    var checkedSum = 0, itemCount = 0, checkedCount = 0, shownCount = 0;
+
+    var catHtml = cats.map(function (c) {
+      var items = (c.items || []).filter(function (it) { return shopMatches(c, it, q); });
+      if (q && !items.length) return '';
+      var sub = 0;
+      var rows = items.map(function (it) {
+        var on = isChecked(w.id, c.id, it.name);
+        sub += Number(it.price || 0);
+        itemCount++; if (on) { checkedCount++; checkedSum += Number(it.price || 0); }
+        shownCount++;
+        return '<li class="item' + (on ? ' done' : '') + '">' +
+          '<input type="checkbox" id="chk-' + esc(c.id) + '-' + esc(it.name).replace(/\s|\(|\)|\/|·/g, '') + '"' +
+            ' data-cat="' + esc(c.id) + '" data-name="' + esc(it.name) + '"' + (on ? ' checked' : '') + '>' +
+          '<label class="body" for="chk-' + esc(c.id) + '-' + esc(it.name).replace(/\s|\(|\)|\/|·/g, '') + '">' +
+            '<span class="nm">' + hl(it.name, q) + '</span>' +
+            '<span class="meta">' + esc(it.qty) + ((it.used_in || []).length ? ' · ' + esc(it.used_in.join(', ')) : '') + '</span>' +
+          '</label>' +
+          '<span class="price">' + won(it.price) + '원</span>' +
+        '</li>';
+      }).join('');
+      return '<section class="cat card"><div class="cat-head"><span class="name">' + esc(c.name) + '</span>' +
+        '<span class="sum">' + won(sub) + '원</span></div><ul class="items">' + rows + '</ul></section>';
+    }).join('');
+
+    var pct = Math.max(2, Math.min(100, total / tmax * 100));
+    var minPct = Math.min(100, tmin / tmax * 100);
+    var remaining = total - checkedSum;
+    var h = '';
+    h += '<section class="card budget">' +
+      '<div class="budget-top"><div><div class="label">이번 주 장보기 예상<br><b class="goal">목표 ' + won(tmax) + '원 이하</b></div>' +
+        '<div class="amount">' + won(total) + '<small>원</small></div></div>' +
+        '<div class="range">예산 ' + won(tmin) + '~' + won(tmax) + '원<br>' +
+        (total <= tmax ? '예산 안 ✓' : '예산 초과!') + '</div></div>' +
+      '<div class="bar"><div class="fill' + (total > tmax ? ' over' : '') + '" style="width:' + pct.toFixed(1) + '%"></div>' +
+        '<div class="bar-min" style="left:' + minPct.toFixed(1) + '%"></div></div>' +
+      '<div class="budget-foot"><span>체크 ' + checkedCount + '/' + itemCount + '개</span>' +
+        '<span>남은 금액 <b>' + won(remaining) + '원</b></span></div>' +
+    '</section>';
+    h += '<div class="shop-tools"><span class="left">' + (q ? '‘' + esc(state.q) + '’ 관련 ' + shownCount + '개만 표시' : '카테고리별 체크리스트 · 체크는 이 기기에 저장돼요') + '</span>' +
+      '<button class="reset" id="resetChecks">체크 모두 해제</button></div>';
+    h += catHtml || '<div class="empty"><b>맞는 재료가 없어요</b>다른 재료 이름으로 찾아보세요.</div>';
+    h += '<div class="total-row"><span class="t">주간 합계 (' + itemCount + '개 품목)</span><span class="v">' + won(total) + '원</span></div>';
+    if (q) h += '<p style="font-size:11px;color:var(--sub);margin:8px 4px 0">검색 중에는 품목만 걸러 보여요. 합계와 예산은 이번 주 전체 기준입니다.</p>';
+
+    if (DATA.pantry_assumed) {
+      var p = DATA.pantry_assumed;
+      h += '<section class="card pantry"><h3>🧂 ' + esc(p.title) + '</h3><ul>' +
+        (p.items || []).map(function (it) { return '<li>' + esc(it) + '</li>'; }).join('') + '</ul>' +
+        (p.note ? '<p>' + esc(p.note) + '</p>' : '') + '</section>';
+    }
+    h += '<p style="font-size:11px;color:var(--sub);margin:10px 4px 0">' + esc((budget.note || '')) + '</p>';
+    $('#panel-shop').innerHTML = h;
+  }
+
+  /* ---------- 렌더: 레시피 모아보기 ---------- */
+  function renderRecipes() {
+    var w = currentWeek(), q = state.q;
+    var meals = mealsOf(w, q);
+    var el = $('#panel-recipes');
+    if (!meals.length) {
+      el.innerHTML = '<div class="empty"><b>맞는 레시피가 없어요</b>' +
+        (q ? '‘' + esc(state.q) + '’ 대신 메뉴나 재료 이름으로 찾아보세요.' : '이 주차에는 레시피가 없습니다.') + '</div>';
+      return;
+    }
+    var h = '<div class="sect-title">📖 레시피 ' + meals.length + '개 <span class="count">' +
+      (q ? '‘' + esc(state.q) + '’ 검색 결과' : '카드를 눌러 재료·순서 보기') + '</span></div>';
+    h += meals.map(function (m) {
+      var open = !!state.open[m.id];
+      var ingN = (m.ingredients || []).length;
+      return '<article class="rc-card' + (open ? ' is-open' : '') + '" data-card-meal="' + esc(m.id) + '">' +
+        '<button class="rc-head" data-toggle-meal="' + esc(m.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '" aria-controls="rc-recipe-' + esc(m.id) + '">' +
+          '<span class="rc-day ' + dayClass(m.weekday) + '">' + esc(m.weekday) + '<br>' + esc(m.slot) + '</span>' +
+          '<span class="rc-main"><span class="nm">' + hl(m.menu, q) + '</span>' +
+            '<span class="mt">재료 ' + ingN + '가지 · ' + m.duration_min + '분 · ' + esc(m.difficulty || '') + '</span></span>' +
+          '<span class="chev" aria-hidden="true">⌄</span>' +
+        '</button>' +
+        '<div class="recipe" id="rc-recipe-' + esc(m.id) + '" data-recipe-for="' + esc(m.id) + '"' + (open ? '' : ' hidden') + '>' +
+          recipeBody(m, q) + '</div>' +
+      '</article>';
+    }).join('');
+    el.innerHTML = h;
+  }
+
+  /* ---------- 토글 ---------- */
+  function toggleMeal(id) {
+    var cards = $all('[data-card-meal="' + id + '"]');
+    if (!cards.length) return;
+    var open = !state.open[id];
+    if (open) { state.open[id] = 1; } else { delete state.open[id]; }
+    cards.forEach(function (card) {
+      var btn = card.querySelector('[data-toggle-meal]');
+      var panel = card.querySelector('[data-recipe-for]');
+      if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (panel) { if (open) { panel.removeAttribute('hidden'); } else { panel.setAttribute('hidden', ''); } }
+      card.classList.toggle('is-open', open);
+    });
+  }
+
+  /* ---------- 이벤트 ---------- */
+  document.addEventListener('click', function (e) {
+    var toggle = e.target.closest('[data-toggle-meal]');
+    if (toggle) { e.preventDefault(); toggleMeal(toggle.getAttribute('data-toggle-meal')); return; }
+
+    var chip = e.target.closest('[data-chip]');
+    if (chip) { setQuery(chip.getAttribute('data-chip')); return; }
+
+    var go = e.target.closest('[data-goweek]');
+    if (go) { state.weekId = go.getAttribute('data-goweek'); renderHeader(); renderAll(); return; }
+
+    var tab = e.target.closest('[data-tab]');
+    if (tab) { setTab(tab.getAttribute('data-tab')); return; }
+
+    if (e.target.id === 'resetChecks') {
+      var w = currentWeek();
+      Object.keys(state.checks).forEach(function (k) {
+        if (k.indexOf(w.id + '::') === 0) delete state.checks[k];
+      });
+      writeChecks(); renderShop(); return;
+    }
+  });
+
+  document.addEventListener('change', function (e) {
+    var box = e.target;
+    if (box && box.matches && box.matches('input[type="checkbox"][data-cat]')) {
+      var w = currentWeek();
+      setChecked(w.id, box.getAttribute('data-cat'), box.getAttribute('data-name'), box.checked);
+      var li = box.closest('.item');
+      if (li) li.classList.toggle('done', box.checked);
+      renderShop();
+    }
+  });
+
+  $('#weekSelect').addEventListener('change', function (e) {
+    state.weekId = e.target.value; renderHeader(); renderAll();
+  });
+  $('#prevWeek').addEventListener('click', function () {
+    var t = weekAt(1); if (!t) return; state.weekId = t.id; renderHeader(); renderAll();
+  });
+  $('#nextWeek').addEventListener('click', function () {
+    var t = weekAt(-1); if (!t) return; state.weekId = t.id; renderHeader(); renderAll();
+  });
+
+  var searchEl = $('#search');
+  searchEl.addEventListener('input', function () { setQuery(searchEl.value, true); });
+  $('#searchClear').addEventListener('click', function () { setQuery(''); searchEl.focus(); });
+
+  function setQuery(v, fromInput) {
+    state.q = norm(v);
+    if (!fromInput) searchEl.value = v;
+    $('#searchClear').classList.toggle('on', !!state.q);
+    renderChips();
+    renderAll();
+  }
+  function setTab(name) {
+    state.tab = name;
+    $all('[data-tab]').forEach(function (b) {
+      b.setAttribute('aria-selected', b.getAttribute('data-tab') === name ? 'true' : 'false');
+    });
+    $('#panel-plan').classList.toggle('hidden', name !== 'plan');
+    $('#panel-shop').classList.toggle('hidden', name !== 'shop');
+    $('#panel-recipes').classList.toggle('hidden', name !== 'recipes');
+  }
+
+  function renderChips() {
+    var base = ['엄마+아이', '간단', '초간단', '이틀연속', '주먹밥', '볶음밥', '국·찌개', '카레', '아이추천'];
+    $('#quickChips').innerHTML = base.map(function (t) {
+      var on = state.q && (norm(t) === state.q || state.q.indexOf(norm(t)) !== -1);
+      return '<button class="chip' + (on ? ' on' : '') + '" data-chip="' + esc(t) + '">' + esc(t) + '</button>';
+    }).join('');
+  }
+
+  function renderAll() {
+    renderSearchInfo();
+    renderPlan();
+    renderShop();
+    renderRecipes();
+  }
+
+  /* ---------- 시작 ---------- */
+  renderHeader();
+  renderChips();
+  renderAll();
+  setTab('plan');
+
+  window.__mealBoard = { data: DATA, state: state };
+})();
+</script>
+</body>
+</html>
